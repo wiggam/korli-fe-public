@@ -174,7 +174,6 @@ export const continueTextChatSSE = (
 		thread_id: payload.threadId,
 		message: payload.message,
 		stream: true,
-		foreign_language: payload.foreignLanguage,
 	};
 
 	// Only include gender if provided
@@ -217,7 +216,6 @@ export const voiceChatSSE = (
 ) => {
 	const formData = new FormData();
 	formData.append('thread_id', payload.threadId);
-	formData.append('foreign_language', payload.foreignLanguage);
 	formData.append('stream', 'true');
 	formData.append('audio_file', payload.audioFile, 'message.webm');
 
@@ -244,13 +242,9 @@ export interface TranscribeAudioResponse {
 	language_code: string;
 }
 
-export const transcribeAudio = async (
-	audioFile: Blob,
-	foreignLanguage: string
-): Promise<string> => {
+export const transcribeAudio = async (audioFile: Blob): Promise<string> => {
 	const formData = new FormData();
 	formData.append('audio_file', audioFile, 'message.webm');
-	formData.append('foreign_language', foreignLanguage);
 
 	const response = await fetch(toUrl('/api/transcribe'), {
 		method: 'POST',
