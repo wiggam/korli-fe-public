@@ -112,34 +112,31 @@ export function KorliInput({
 		liveWaveSurferRef.current = null;
 	}, []);
 
-	const transcribeAndInsert = useCallback(
-		async (blob: Blob) => {
-			setIsTranscribing(true);
-			setRecordingError(null);
+	const transcribeAndInsert = useCallback(async (blob: Blob) => {
+		setIsTranscribing(true);
+		setRecordingError(null);
 
-			try {
-				const transcribedText = await transcribeAudio(blob, foreignLanguage);
+		try {
+			const transcribedText = await transcribeAudio(blob);
 
-				if (!transcribedText) {
-					throw new Error('No transcription received');
-				}
-
-				setTranscribedAudioBlob(blob);
-				setText((prev) => prev + transcribedText);
-				setRecordingState('idle');
-				shouldTranscribeRef.current = false;
-			} catch (err) {
-				setRecordingError(
-					err instanceof Error ? err.message : 'Unable to transcribe audio.'
-				);
-				shouldTranscribeRef.current = false;
-				setRecordingState('idle');
-			} finally {
-				setIsTranscribing(false);
+			if (!transcribedText) {
+				throw new Error('No transcription received');
 			}
-		},
-		[foreignLanguage]
-	);
+
+			setTranscribedAudioBlob(blob);
+			setText((prev) => prev + transcribedText);
+			setRecordingState('idle');
+			shouldTranscribeRef.current = false;
+		} catch (err) {
+			setRecordingError(
+				err instanceof Error ? err.message : 'Unable to transcribe audio.'
+			);
+			shouldTranscribeRef.current = false;
+			setRecordingState('idle');
+		} finally {
+			setIsTranscribing(false);
+		}
+	}, []);
 
 	const stopRecording = useCallback(
 		(shouldAccept: boolean) => {
