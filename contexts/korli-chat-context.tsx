@@ -13,10 +13,12 @@ import { useKorliChat } from '@/hooks/use-korli-chat';
 import type {
 	ChatConfig,
 	ChatMessage,
+	ChatMode,
 	GenderOption,
 	OverlayState,
 	StudentLevel,
 } from '@/lib/types';
+import { generateUUID } from '@/lib/utils';
 
 export type AccentColor =
 	| 'blue'
@@ -83,6 +85,7 @@ const DEFAULT_CONFIG: ChatConfig = {
 	studentLevel: 'B1' as StudentLevel,
 	tutorGender: 'female',
 	studentGender: 'male',
+	userInstructions: '',
 };
 
 interface KorliChatContextValue {
@@ -101,7 +104,14 @@ interface KorliChatContextValue {
 	tutorGender: GenderOption;
 	studentGender: GenderOption;
 	showGenderSettings: boolean;
+	showInstructionsSettings: boolean;
+	userInstructions: string;
 	accentColor: AccentColor;
+
+	// Chat mode state
+	currentMode: ChatMode;
+	currentAskBlockId: string | null;
+	collapsedAskBlocks: Set<string>;
 
 	// Actions
 	handleConfigChange: (field: keyof ChatConfig) => (value: string) => void;
@@ -115,7 +125,15 @@ interface KorliChatContextValue {
 	setTutorGender: (gender: GenderOption) => void;
 	setStudentGender: (gender: GenderOption) => void;
 	setShowGenderSettings: (show: boolean) => void;
+	setShowInstructionsSettings: (show: boolean) => void;
+	setUserInstructions: (instructions: string) => void;
 	setAccentColor: (color: AccentColor) => void;
+
+	// Mode actions
+	setCurrentMode: (mode: ChatMode) => void;
+	toggleAskBlockCollapse: (blockId: string) => void;
+	collapseAllAskBlocks: () => void;
+	expandAllAskBlocks: () => void;
 }
 
 const KorliChatContext = createContext<KorliChatContextValue | null>(null);
@@ -133,15 +151,29 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		sendTextMessage,
 		toggleOverlay,
 		resetChat,
+		collapsedAskBlocks,
+		toggleAskBlockCollapse,
+		collapseAllAskBlocks,
+		expandAllAskBlocks,
 	} = useKorliChat();
 
 	const [formConfig, setFormConfig] = useState<ChatConfig>(DEFAULT_CONFIG);
 	const [tutorGender, setTutorGender] = useState<GenderOption>('female');
 	const [studentGender, setStudentGender] = useState<GenderOption>('male');
 	const [showGenderSettings, setShowGenderSettings] = useState(false);
+	const [showInstructionsSettings, setShowInstructionsSettings] =
+		useState(false);
+	const [userInstructions, setUserInstructions] = useState('');
 	const [accentColor, setAccentColor] = useState<AccentColor>('blue');
 
-	const hasSession = Boolean(threadId);
+	// Chat mode state
+	const [currentMode, setCurrentMode] = useState<ChatMode>('practice');
+	const [currentAskBlockId, setCurrentAskBlockId] = useState<string | null>(
+		null
+	);
+
+	// Session is active when we have a threadId OR when streaming the initial greeting
+	const hasSession = Boolean(threadId) || isStreaming;
 
 	const handleConfigChange = useCallback(
 		(field: keyof ChatConfig) => (value: string) => {
@@ -158,12 +190,19 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 					...formConfig,
 					tutorGender,
 					studentGender,
+					userInstructions,
 				});
 			} catch (err) {
 				console.error('Failed to start session:', err);
 			}
 		},
-		[formConfig, tutorGender, studentGender, startConversation]
+		[
+			formConfig,
+			tutorGender,
+			studentGender,
+			userInstructions,
+			startConversation,
+		]
 	);
 
 	const handleReset = useCallback(() => {
@@ -171,13 +210,42 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		setFormConfig(DEFAULT_CONFIG);
 		setTutorGender('female');
 		setStudentGender('male');
+		setUserInstructions('');
+		setCurrentMode('practice');
+		setCurrentAskBlockId(null);
 	}, [resetChat]);
+
+	// Handle mode change - generate new ask block ID when switching to ask mode
+	const handleSetCurrentMode = useCallback((mode: ChatMode) => {
+		setCurrentMode(mode);
+		if (mode === 'ask') {
+			// Generate new ask block ID when entering ask mode
+			setCurrentAskBlockId(generateUUID());
+		} else {
+			// Clear ask block ID when switching back to practice
+			setCurrentAskBlockId(null);
+		}
+	}, []);
 
 	const handleSendText = useCallback(
 		async (message: string) => {
-			await sendTextMessage(message, tutorGender, studentGender);
+			await sendTextMessage(
+				message,
+				tutorGender,
+				studentGender,
+				userInstructions,
+				currentMode,
+				currentAskBlockId ?? undefined
+			);
 		},
-		[sendTextMessage, tutorGender, studentGender]
+		[
+			sendTextMessage,
+			tutorGender,
+			studentGender,
+			userInstructions,
+			currentMode,
+			currentAskBlockId,
+		]
 	);
 
 	const value: KorliChatContextValue = {
@@ -193,7 +261,14 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		tutorGender,
 		studentGender,
 		showGenderSettings,
+		showInstructionsSettings,
+		userInstructions,
 		accentColor,
+		// Mode state
+		currentMode,
+		currentAskBlockId,
+		collapsedAskBlocks,
+		// Actions
 		handleConfigChange,
 		handleStartSession,
 		handleReset,
@@ -202,7 +277,14 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		setTutorGender,
 		setStudentGender,
 		setShowGenderSettings,
+		setShowInstructionsSettings,
+		setUserInstructions,
 		setAccentColor,
+		// Mode actions
+		setCurrentMode: handleSetCurrentMode,
+		toggleAskBlockCollapse,
+		collapseAllAskBlocks,
+		expandAllAskBlocks,
 	};
 
 	return (
