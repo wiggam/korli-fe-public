@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import RecordPlugin from 'wavesurfer.js/dist/plugins/record.js';
 import { useTheme } from 'next-themes';
-import { HelpCircle, MessageSquare, X } from 'lucide-react';
+import { FileText, HelpCircle, MessageSquare, X } from 'lucide-react';
 
 import { transcribeAudio } from '@/lib/korli-api';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,12 @@ import {
 	SelectItem,
 	SelectTrigger,
 } from '@/components/ui/select';
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
 	ArrowUpIcon,
 	CheckIcon,
@@ -48,6 +54,7 @@ interface KorliInputProps {
 	onSendText: (message: string) => Promise<void>;
 	foreignLanguage: string;
 	onOpenGenderSettings: () => void;
+	onOpenInstructionsSettings: () => void;
 	accentColor: AccentColor;
 	currentMode: ChatMode;
 	onModeChange: (mode: ChatMode) => void;
@@ -60,6 +67,7 @@ export function KorliInput({
 	onSendText,
 	foreignLanguage,
 	onOpenGenderSettings,
+	onOpenInstructionsSettings,
 	accentColor,
 	currentMode,
 	onModeChange,
@@ -550,34 +558,65 @@ export function KorliInput({
 								)}
 							</>
 						) : (
-							<>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={onOpenGenderSettings}
-									disabled={!hasSession}
-									className="h-7 w-7 rounded-md p-0.5 sm:h-8 sm:w-8"
-								>
-									<PersonaIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-								</Button>
+							<TooltipProvider delayDuration={300}>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											onClick={onOpenGenderSettings}
+											disabled={!hasSession}
+											className="h-7 w-7 rounded-md p-0.5 sm:h-8 sm:w-8"
+										>
+											<PersonaIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent side="bottom">
+										<p className="font-semibold">User Settings</p>
+									</TooltipContent>
+								</Tooltip>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											onClick={onOpenInstructionsSettings}
+											disabled={!hasSession}
+											className="h-7 w-7 rounded-md p-0.5 sm:h-8 sm:w-8"
+										>
+											<FileText className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent side="bottom">
+										<p className="font-semibold">Custom Instructions</p>
+									</TooltipContent>
+								</Tooltip>
 								{isTranscribing ? (
 									<div className="flex h-7 w-7 items-center justify-center sm:h-8 sm:w-8">
 										<div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent sm:h-4 sm:w-4" />
 									</div>
 								) : (
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										onClick={startRecording}
-										disabled={micDisabled || !hasSession}
-										className="h-7 w-7 rounded-md p-0.5 sm:h-8 sm:w-8"
-									>
-										<MicIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-									</Button>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<Button
+												type="button"
+												variant="ghost"
+												size="sm"
+												onClick={startRecording}
+												disabled={micDisabled || !hasSession}
+												className="h-7 w-7 rounded-md p-0.5 sm:h-8 sm:w-8"
+											>
+												<MicIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+											</Button>
+										</TooltipTrigger>
+										<TooltipContent side="bottom">
+											<p className="font-semibold">Dictate</p>
+										</TooltipContent>
+									</Tooltip>
 								)}
-							</>
+							</TooltipProvider>
 						)}
 					</div>
 
@@ -610,11 +649,7 @@ export function KorliInput({
 										</>
 									)}
 								</SelectTrigger>
-								<SelectContent
-									align="end"
-									side="top"
-									className="min-w-[140px]"
-								>
+								<SelectContent align="end" side="top" className="min-w-[140px]">
 									<SelectItem value="practice" className="cursor-pointer">
 										<div className="flex items-center gap-2">
 											<MessageSquare className="h-4 w-4" />

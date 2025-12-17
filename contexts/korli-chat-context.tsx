@@ -85,6 +85,7 @@ const DEFAULT_CONFIG: ChatConfig = {
 	studentLevel: 'B1' as StudentLevel,
 	tutorGender: 'female',
 	studentGender: 'male',
+	userInstructions: '',
 };
 
 interface KorliChatContextValue {
@@ -103,8 +104,10 @@ interface KorliChatContextValue {
 	tutorGender: GenderOption;
 	studentGender: GenderOption;
 	showGenderSettings: boolean;
+	showInstructionsSettings: boolean;
+	userInstructions: string;
 	accentColor: AccentColor;
-	
+
 	// Chat mode state
 	currentMode: ChatMode;
 	currentAskBlockId: string | null;
@@ -122,8 +125,10 @@ interface KorliChatContextValue {
 	setTutorGender: (gender: GenderOption) => void;
 	setStudentGender: (gender: GenderOption) => void;
 	setShowGenderSettings: (show: boolean) => void;
+	setShowInstructionsSettings: (show: boolean) => void;
+	setUserInstructions: (instructions: string) => void;
 	setAccentColor: (color: AccentColor) => void;
-	
+
 	// Mode actions
 	setCurrentMode: (mode: ChatMode) => void;
 	toggleAskBlockCollapse: (blockId: string) => void;
@@ -156,13 +161,19 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 	const [tutorGender, setTutorGender] = useState<GenderOption>('female');
 	const [studentGender, setStudentGender] = useState<GenderOption>('male');
 	const [showGenderSettings, setShowGenderSettings] = useState(false);
+	const [showInstructionsSettings, setShowInstructionsSettings] =
+		useState(false);
+	const [userInstructions, setUserInstructions] = useState('');
 	const [accentColor, setAccentColor] = useState<AccentColor>('blue');
-	
+
 	// Chat mode state
 	const [currentMode, setCurrentMode] = useState<ChatMode>('practice');
-	const [currentAskBlockId, setCurrentAskBlockId] = useState<string | null>(null);
+	const [currentAskBlockId, setCurrentAskBlockId] = useState<string | null>(
+		null
+	);
 
-	const hasSession = Boolean(threadId);
+	// Session is active when we have a threadId OR when streaming the initial greeting
+	const hasSession = Boolean(threadId) || isStreaming;
 
 	const handleConfigChange = useCallback(
 		(field: keyof ChatConfig) => (value: string) => {
@@ -179,12 +190,19 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 					...formConfig,
 					tutorGender,
 					studentGender,
+					userInstructions,
 				});
 			} catch (err) {
 				console.error('Failed to start session:', err);
 			}
 		},
-		[formConfig, tutorGender, studentGender, startConversation]
+		[
+			formConfig,
+			tutorGender,
+			studentGender,
+			userInstructions,
+			startConversation,
+		]
 	);
 
 	const handleReset = useCallback(() => {
@@ -192,6 +210,7 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		setFormConfig(DEFAULT_CONFIG);
 		setTutorGender('female');
 		setStudentGender('male');
+		setUserInstructions('');
 		setCurrentMode('practice');
 		setCurrentAskBlockId(null);
 	}, [resetChat]);
@@ -211,14 +230,22 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 	const handleSendText = useCallback(
 		async (message: string) => {
 			await sendTextMessage(
-				message, 
-				tutorGender, 
-				studentGender, 
+				message,
+				tutorGender,
+				studentGender,
+				userInstructions,
 				currentMode,
 				currentAskBlockId ?? undefined
 			);
 		},
-		[sendTextMessage, tutorGender, studentGender, currentMode, currentAskBlockId]
+		[
+			sendTextMessage,
+			tutorGender,
+			studentGender,
+			userInstructions,
+			currentMode,
+			currentAskBlockId,
+		]
 	);
 
 	const value: KorliChatContextValue = {
@@ -234,6 +261,8 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		tutorGender,
 		studentGender,
 		showGenderSettings,
+		showInstructionsSettings,
+		userInstructions,
 		accentColor,
 		// Mode state
 		currentMode,
@@ -248,6 +277,8 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		setTutorGender,
 		setStudentGender,
 		setShowGenderSettings,
+		setShowInstructionsSettings,
+		setUserInstructions,
 		setAccentColor,
 		// Mode actions
 		setCurrentMode: handleSetCurrentMode,

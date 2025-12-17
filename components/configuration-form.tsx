@@ -12,6 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { LevelSlider } from '@/components/level-slider';
 import { LANGUAGE_TO_FLAG, LANGUAGES, LEVELS } from '@/lib/constants/languages';
 import type { ChatConfig, GenderOption, StudentLevel } from '@/lib/types';
@@ -28,6 +29,8 @@ interface ConfigurationFormProps {
 	studentGender: GenderOption;
 	onTutorGenderChange: (gender: GenderOption) => void;
 	onStudentGenderChange: (gender: GenderOption) => void;
+	userInstructions: string;
+	onUserInstructionsChange: (instructions: string) => void;
 }
 
 function getFlagPath(language: string): string | null {
@@ -75,7 +78,9 @@ function GenderButton({
 					: 'border-border bg-background text-muted-foreground hover:border-muted-foreground/50 hover:bg-muted/50'
 			)}
 		>
-			<User className={cn('h-3.5 w-3.5 sm:h-4 sm:w-4', selected && 'text-primary')} />
+			<User
+				className={cn('h-3.5 w-3.5 sm:h-4 sm:w-4', selected && 'text-primary')}
+			/>
 			<span className="text-xs sm:text-sm font-medium">{label}</span>
 		</button>
 	);
@@ -92,6 +97,8 @@ export function ConfigurationForm({
 	studentGender,
 	onTutorGenderChange,
 	onStudentGenderChange,
+	userInstructions,
+	onUserInstructionsChange,
 }: ConfigurationFormProps) {
 	const sortedLanguages = [...LANGUAGES].sort();
 
@@ -211,6 +218,19 @@ export function ConfigurationForm({
 							{config.studentLevel === 'C2' &&
 								'Mastery - Near-native proficiency'}
 						</p>
+					</div>
+
+					<div className="space-y-2">
+						<label className="text-base font-medium text-foreground">
+							Custom Instructions
+						</label>
+						<Textarea
+							value={userInstructions}
+							onChange={(e) => onUserInstructionsChange(e.target.value)}
+							placeholder="Tell the tutor what you'd like to focus on, topics to discuss, or how you'd like them to respond... (optional)"
+							className="min-h-[80px] resize-none"
+							rows={3}
+						/>
 					</div>
 
 					<div className="grid gap-4 sm:grid-cols-2">

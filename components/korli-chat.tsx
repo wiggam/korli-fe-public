@@ -2,6 +2,7 @@
 
 import { ConfigurationForm } from '@/components/configuration-form';
 import { GenderSettings } from '@/components/gender-settings';
+import { InstructionsSettings } from '@/components/instructions-settings';
 import { KorliHeader } from '@/components/korli-header';
 import { KorliInput } from '@/components/korli-input';
 import { KorliMessages } from '@/components/korli-messages';
@@ -20,6 +21,8 @@ export function KorliChat() {
 		tutorGender,
 		studentGender,
 		showGenderSettings,
+		showInstructionsSettings,
+		userInstructions,
 		accentColor,
 		// Mode state
 		currentMode,
@@ -33,6 +36,8 @@ export function KorliChat() {
 		setTutorGender,
 		setStudentGender,
 		setShowGenderSettings,
+		setShowInstructionsSettings,
+		setUserInstructions,
 		setAccentColor,
 		// Mode actions
 		setCurrentMode,
@@ -56,6 +61,8 @@ export function KorliChat() {
 						studentGender={studentGender}
 						onTutorGenderChange={setTutorGender}
 						onStudentGenderChange={setStudentGender}
+						userInstructions={userInstructions}
+						onUserInstructionsChange={setUserInstructions}
 					/>
 				) : (
 					<div className="flex flex-1 flex-col overflow-hidden">
@@ -70,6 +77,8 @@ export function KorliChat() {
 							studentGender={studentGender}
 							onTutorGenderChange={setTutorGender}
 							onStudentGenderChange={setStudentGender}
+							userInstructions={userInstructions}
+							onUserInstructionsChange={setUserInstructions}
 						/>
 
 						<div className="flex-1 overflow-hidden px-4 py-1">
@@ -81,11 +90,12 @@ export function KorliChat() {
 									accentColor={accentColor}
 									collapsedAskBlocks={collapsedAskBlocks}
 									onToggleAskBlockCollapse={toggleAskBlockCollapse}
+									isStreaming={isStreaming}
 								/>
 							</div>
 						</div>
 
-						<div className="px-4 pb-3 pt-1.5 sm:pb-6">
+						<div className="px-4 pb-3 pt-1.5 md:pb-8">
 							<div className="mx-auto max-w-5xl">
 								{error && (
 									<p className="mb-2 text-sm text-destructive">{error}</p>
@@ -99,6 +109,9 @@ export function KorliChat() {
 										config?.foreignLanguage || formConfig.foreignLanguage
 									}
 									onOpenGenderSettings={() => setShowGenderSettings(true)}
+									onOpenInstructionsSettings={() =>
+										setShowInstructionsSettings(true)
+									}
 									accentColor={accentColor}
 									currentMode={currentMode}
 									onModeChange={setCurrentMode}
@@ -118,6 +131,13 @@ export function KorliChat() {
 				onStudentGenderChange={setStudentGender}
 				accentColor={accentColor}
 				onAccentColorChange={setAccentColor}
+			/>
+
+			<InstructionsSettings
+				open={showInstructionsSettings}
+				onOpenChange={setShowInstructionsSettings}
+				userInstructions={userInstructions}
+				onUserInstructionsChange={setUserInstructions}
 			/>
 		</div>
 	);

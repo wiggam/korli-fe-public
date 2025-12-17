@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { continueTextChatSSE, startTextChat } from '@/lib/korli-api';
+import { continueTextChatSSE, startTextChatSSE } from '@/lib/korli-api';
 import type {
 	AIMessage,
 	ChatConfig,
@@ -12,7 +12,6 @@ import type {
 	OverlayState,
 	OverlayType,
 	SSEventPayload,
-	StartTextChatResponse,
 	UserMessage,
 } from '@/lib/types';
 import { generateUUID } from '@/lib/utils';
@@ -534,54 +533,43 @@ export const useKorliChat = () => {
 		]
 	);
 
-	const startConversation = useCallback(async (chatConfig: ChatConfig) => {
-		streamAbortRef.current?.();
-		streamAbortRef.current = null;
-		currentUserMessageIdRef.current = null;
-		currentAIMessageIdRef.current = null;
-		pendingAIDataRef.current = null;
-		pendingCorrectionRef.current = null;
+	const startConversation = useCallback(
+		(chatConfig: ChatConfig) => {
+			// Cleanup any existing stream
+			streamAbortRef.current?.();
+			streamAbortRef.current = null;
+			currentUserMessageIdRef.current = null;
+			currentAIMessageIdRef.current = null;
+			pendingAIDataRef.current = null;
+			pendingCorrectionRef.current = null;
 
-		setActiveOverlay(null);
-		setStatus({ isStarting: true, isStreaming: false });
-		setError(null);
-
-		setMessages((prev) => {
-			releaseAudioFromMessages(prev);
-			return [];
-		});
-
-		try {
-			const response: StartTextChatResponse = await startTextChat(chatConfig);
-			setThreadId(response.thread_id);
+			setActiveOverlay(null);
+			setStatus({ isStarting: false, isStreaming: true });
+			setError(null);
 			setConfig(chatConfig);
 
-			setMessages([
-				{
-					id: response.thread_id
-						? `assistant-${response.thread_id}`
-						: generateUUID(),
-					role: 'ai',
-					content: response.ai_message?.content ?? '',
-					translation: response.ai_message?.translation,
-					audioUrl: response.ai_message?.audio_url,
-					createdAt: Date.now(),
-					isStreaming: false,
-				},
-			]);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Unable to start chat');
-			throw err;
-		} finally {
-			setStatus((prev) => ({ ...prev, isStarting: false }));
-		}
-	}, []);
+			setMessages((prev) => {
+				releaseAudioFromMessages(prev);
+				return [];
+			});
+
+			// Start streaming - the thread event will set threadId,
+			// assistant_start/delta/end will handle the AI message
+			streamAbortRef.current = startTextChatSSE(chatConfig, {
+				onEvent: handleStreamEvent,
+				onError: handleStreamError,
+				onComplete: handleStreamComplete,
+			});
+		},
+		[handleStreamComplete, handleStreamError, handleStreamEvent]
+	);
 
 	const sendTextMessage = useCallback(
 		async (
 			rawMessage: string,
 			tutorGender?: GenderOption,
 			studentGender?: GenderOption,
+			userInstructions?: string,
 			mode: ChatMode = 'practice',
 			askBlockId?: string
 		) => {
@@ -629,6 +617,7 @@ export const useKorliChat = () => {
 					foreignLanguage: config.foreignLanguage,
 					tutorGender,
 					studentGender,
+					userInstructions,
 					mode,
 					askBlockId,
 				},

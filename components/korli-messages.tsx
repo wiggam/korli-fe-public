@@ -22,6 +22,7 @@ interface KorliMessagesProps {
 	accentColor: AccentColor;
 	collapsedAskBlocks: Set<string>;
 	onToggleAskBlockCollapse: (blockId: string) => void;
+	isStreaming?: boolean;
 }
 
 export function KorliMessages({
@@ -31,6 +32,7 @@ export function KorliMessages({
 	accentColor,
 	collapsedAskBlocks,
 	onToggleAskBlockCollapse,
+	isStreaming = false,
 }: KorliMessagesProps) {
 	const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -124,6 +126,20 @@ export function KorliMessages({
 	};
 
 	if (messages.length === 0) {
+		// Show loading state when streaming the initial greeting
+		if (isStreaming) {
+			return (
+				<div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted-foreground">
+					<div className="flex items-center gap-2">
+						<div className="h-2 w-2 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
+						<div className="h-2 w-2 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
+						<div className="h-2 w-2 animate-bounce rounded-full bg-current" />
+					</div>
+					<p className="text-sm">Your tutor is preparing a greeting...</p>
+				</div>
+			);
+		}
+
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted-foreground">
 				<p className="text-lg font-semibold">Your tutor is ready</p>
