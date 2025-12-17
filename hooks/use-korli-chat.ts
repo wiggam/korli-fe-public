@@ -610,23 +610,22 @@ export const useKorliChat = () => {
 			setActiveOverlay(null);
 			setStatus((prev) => ({ ...prev, isStreaming: true }));
 
-			streamAbortRef.current = continueTextChatSSE(
-				{
-					threadId,
-					message,
-					foreignLanguage: config.foreignLanguage,
-					tutorGender,
-					studentGender,
-					userInstructions,
-					mode,
-					askBlockId,
-				},
-				{
-					onEvent: handleStreamEvent,
-					onError: handleStreamError,
-					onComplete: handleStreamComplete,
-				}
-			);
+		streamAbortRef.current = continueTextChatSSE(
+			{
+				threadId,
+				message,
+				tutorGender,
+				studentGender,
+				userInstructions,
+				mode,
+				askBlockId,
+			},
+			{
+				onEvent: handleStreamEvent,
+				onError: handleStreamError,
+				onComplete: handleStreamComplete,
+			}
+		);
 		},
 		[
 			collapseAllAskBlocks,

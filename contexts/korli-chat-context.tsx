@@ -160,6 +160,11 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 	const [formConfig, setFormConfig] = useState<ChatConfig>(DEFAULT_CONFIG);
 	const [tutorGender, setTutorGender] = useState<GenderOption>('female');
 	const [studentGender, setStudentGender] = useState<GenderOption>('male');
+	// Track what gender values were last sent to the server
+	const [lastSentTutorGender, setLastSentTutorGender] =
+		useState<GenderOption>('female');
+	const [lastSentStudentGender, setLastSentStudentGender] =
+		useState<GenderOption>('male');
 	const [showGenderSettings, setShowGenderSettings] = useState(false);
 	const [showInstructionsSettings, setShowInstructionsSettings] =
 		useState(false);
@@ -192,6 +197,9 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 					studentGender,
 					userInstructions,
 				});
+				// Track what we sent to the server
+				setLastSentTutorGender(tutorGender);
+				setLastSentStudentGender(studentGender);
 			} catch (err) {
 				console.error('Failed to start session:', err);
 			}
@@ -210,6 +218,8 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 		setFormConfig(DEFAULT_CONFIG);
 		setTutorGender('female');
 		setStudentGender('male');
+		setLastSentTutorGender('female');
+		setLastSentStudentGender('male');
 		setUserInstructions('');
 		setCurrentMode('practice');
 		setCurrentAskBlockId(null);
@@ -229,19 +239,35 @@ export function KorliChatProvider({ children }: { children: ReactNode }) {
 
 	const handleSendText = useCallback(
 		async (message: string) => {
+			// Only send gender if it differs from what the server already has
+			const tutorGenderToSend =
+				tutorGender !== lastSentTutorGender ? tutorGender : undefined;
+			const studentGenderToSend =
+				studentGender !== lastSentStudentGender ? studentGender : undefined;
+
 			await sendTextMessage(
 				message,
-				tutorGender,
-				studentGender,
+				tutorGenderToSend,
+				studentGenderToSend,
 				userInstructions,
 				currentMode,
 				currentAskBlockId ?? undefined
 			);
+
+			// Update what the server now has
+			if (tutorGenderToSend !== undefined) {
+				setLastSentTutorGender(tutorGender);
+			}
+			if (studentGenderToSend !== undefined) {
+				setLastSentStudentGender(studentGender);
+			}
 		},
 		[
 			sendTextMessage,
 			tutorGender,
 			studentGender,
+			lastSentTutorGender,
+			lastSentStudentGender,
 			userInstructions,
 			currentMode,
 			currentAskBlockId,
